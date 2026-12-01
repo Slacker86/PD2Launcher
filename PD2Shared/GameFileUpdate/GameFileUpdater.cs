@@ -34,6 +34,16 @@ namespace PD2Shared.GameFileUpdate
 
         private readonly Dictionary<FileUpdateModel, Context> _fileUpdateModelToContext = new(new FileUpdateModelEqualityComparer());
 
+        private class DnsEntry
+        {
+            public IPAddress[] _ipAddresses = null!;
+            public readonly Dictionary<IPAddress, int> _useCount = new();
+            public bool _needsRefresh = false;
+        }
+
+        private readonly Dictionary<Tuple<string, AddressFamily>, DnsEntry> _dnsCache = new();
+        private readonly SemaphoreSlim _dnsCacheSemaphore = new(1, 1);
+
         private static int CalculateFileBufferSize(long fileSize)
         {
             return (int)Math.Clamp(fileSize, (long)DefaultStreamBufferSize, (long)DefaultLargeStreamBufferSize);
@@ -1426,7 +1436,19 @@ namespace PD2Shared.GameFileUpdate
                 MaxDegreeOfParallelism = Environment.ProcessorCount
             };
 
-            Dictionary<Tuple<string, AddressFamily>, List<IPAddress>> dnsLogCache = new();
+            // Force refresh of all DNS cache entries
+            await _dnsCacheSemaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                foreach (var dnsEntry in _dnsCache.Values)
+                {
+                    dnsEntry._needsRefresh = true;
+                }
+            }
+            finally
+            {
+                _dnsCacheSemaphore.Release();
+            }
 
             using var socketsHttpHandler = new SocketsHttpHandler()
             {
@@ -1444,33 +1466,46 @@ namespace PD2Shared.GameFileUpdate
                 {
                     // Based on https://learn.microsoft.com/en-us/dotnet/api/system.net.http.socketshttphandler.connectcallback#examples
 
-                    // This will be subject to system-wide DNS cache
-                    IPAddress[] ipAddresses = await Dns.GetHostAddressesAsync(connCtx.DnsEndPoint.Host, connCtx.DnsEndPoint.AddressFamily, ct).ConfigureAwait(false);
-
                     var dnsKey = Tuple.Create(connCtx.DnsEndPoint.Host, connCtx.DnsEndPoint.AddressFamily);
-                    bool dnsLogCacheUpdated = false;
+                    DnsEntry? dnsEntry;
 
-                    lock (dnsLogCache)
+                    await _dnsCacheSemaphore.WaitAsync(ct).ConfigureAwait(false);
+                    try
                     {
-                        if (!dnsLogCache.TryGetValue(dnsKey, out List<IPAddress>? cachedIpAddresses))
+                        if (!_dnsCache.TryGetValue(dnsKey, out dnsEntry) || dnsEntry._needsRefresh)
                         {
-                            dnsLogCache.Add(dnsKey, new List<IPAddress>(ipAddresses));
-                            dnsLogCacheUpdated = true;
-                        }
-                        else
-                        {
-                            if (!cachedIpAddresses.SequenceEqual(ipAddresses))
+                            // This will be subject to system-wide DNS cache
+                            var ipAddresses = (await Dns.GetHostAddressesAsync(connCtx.DnsEndPoint.Host, connCtx.DnsEndPoint.AddressFamily, ct).ConfigureAwait(false))
+                                .Select(ipAddress => ipAddress.GetCleanAddress());
+
+                            if (dnsEntry is null)
                             {
-                                cachedIpAddresses.Clear();
-                                cachedIpAddresses.AddRange(ipAddresses);
-                                dnsLogCacheUpdated = true;
+                                dnsEntry = new()
+                                {
+                                    _ipAddresses = ipAddresses.ToArray()
+                                };
+
+                                _dnsCache.Add(dnsKey, dnsEntry);
                             }
+                            else
+                            {
+                                // Combine existing addresses with newly resolved ones and push the most used addresses to the end
+                                dnsEntry._ipAddresses = dnsEntry._ipAddresses
+                                    .Intersect(ipAddresses)
+                                    .Union(ipAddresses)
+                                    .OrderBy(ipAddress => dnsEntry._useCount.GetValueOrDefault(ipAddress, 0))
+                                    .ToArray();
+
+                                dnsEntry._useCount.Clear();
+                                dnsEntry._needsRefresh = false;
+                            }
+
+                            L.CallerDebug($"Resolved: {connCtx.DnsEndPoint.Host} -> {string.Join(", ", dnsEntry._ipAddresses.AsEnumerable())}");
                         }
                     }
-
-                    if (dnsLogCacheUpdated)
+                    finally
                     {
-                        L.CallerDebug($"Resolved: {connCtx.DnsEndPoint.Host} -> {string.Join(", ", ipAddresses.Select(a => a.GetCleanAddress()))}");
+                        _dnsCacheSemaphore.Release();
                     }
 
                     Socket socket = new(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
@@ -1486,12 +1521,31 @@ namespace PD2Shared.GameFileUpdate
                             socket.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveRetryCount, 3);
                         }
 
-                        await socket.ConnectAsync(ipAddresses, connCtx.DnsEndPoint.Port, ct).ConfigureAwait(false);
+                        await socket.ConnectAsync(dnsEntry._ipAddresses, connCtx.DnsEndPoint.Port, ct).ConfigureAwait(false);
 
                         IPAddress connectedIpAddress = ((IPEndPoint)socket.RemoteEndPoint!).Address.GetCleanAddress();
 
                         L.CallerDebug($"Connected to: {connCtx.DnsEndPoint.Host} -> {connectedIpAddress}");
                         addEndPointIpProgress?.Report(connectedIpAddress);
+
+                        await _dnsCacheSemaphore.WaitAsync(ct).ConfigureAwait(false);
+                        try
+                        {
+                            if (dnsEntry._useCount.TryGetValue(connectedIpAddress, out int count))
+                            {
+                                ++count;
+                            }
+                            else
+                            {
+                                count = 1;
+                            }
+
+                            dnsEntry._useCount[connectedIpAddress] = count;
+                        }
+                        finally
+                        {
+                            _dnsCacheSemaphore.Release();
+                        }
 
                         return new NetworkStream(socket, ownsSocket: true);
                     }
