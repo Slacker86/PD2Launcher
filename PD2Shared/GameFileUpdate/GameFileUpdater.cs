@@ -796,8 +796,6 @@ namespace PD2Shared.GameFileUpdate
                     var localTotalBytesQueried = Interlocked.Read(ref totalBytesQueried);
                     var localTotalFilesQueried = totalFilesQueried;
 
-                    var pv = new PV();
-
                     progress?.Report(new PV()
                         .SetTotal(localTotalFilesQueried, totalFilesToQuery)
                         .SetFileCount(localTotalFilesQueried, totalFilesToQuery)
