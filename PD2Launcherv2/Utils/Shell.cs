@@ -37,7 +37,7 @@ namespace PD2Launcherv2.Utils
             {
                 // Docs for SHParseDisplayName() suggest calling it from a separate thread (https://learn.microsoft.com/en-us/windows/win32/api/shlobj_core/nf-shlobj_core-shparsedisplayname#remarks).
                 // Additionally, all .NET threads have COM initialized with multi-threaded apartment (https://stackoverflow.com/a/70127040), so this should be safe.
-                await Task<int>.Run(() =>
+                await Task.Run(() =>
                 {
                     int hResult;
 
@@ -76,7 +76,7 @@ namespace PD2Launcherv2.Utils
                         // Passing a NULL item identifier list in the array is harmless, however.
                         filePidls.Add(IntPtr.Zero);
                     }
-                });
+                }).ConfigureAwait(false);
 
                 {
                     IntPtr[] filePidsArray = filePidls.ToArray();
