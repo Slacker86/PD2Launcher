@@ -1917,7 +1917,7 @@ namespace PD2Shared.GameFileUpdate
 
             // Attempt to try to save the manifest as soon as possible after downloading.
             //
-            // This could update the hashes as well any missing Sizes assuming these could only be determined by downloading the files in full.
+            // This could update the hashes as well as any missing Sizes, assuming these could only be determined by downloading the files in full.
             //
             // Due to variety of possible failures in DownloadFilesAsync(), attempt to save the manifest safely, so that any failure in doing so
             // won't overshadow exceptions thrown by DownloadFilesAsync().
