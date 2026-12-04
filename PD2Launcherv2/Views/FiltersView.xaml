@@ -31,7 +31,7 @@
         <Image Source="pack://application:,,,/Resources/Images/bg_plain.jpg" Stretch="Fill"/>
 
         <Button x:Name="CloseButton" Style="{StaticResource CloseButtonStyle}" FontFamily="{StaticResource BlizzHeavy}" Command="{Binding CloseCommand}" 
-            FontSize="25" Content="X" />
+            FontSize="25" Content="X" IsCancel="{Binding IsWebViewVisible, Converter={StaticResource InverseBool}}" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,20,0,0" VerticalAlignment="Top">
             <TextBlock x:Name="Filter" Text="Filters" FontSize="25"
                    Foreground="{StaticResource GoldBrush}" FontFamily="{StaticResource BlizzHeavy}"/>
@@ -208,7 +208,8 @@
                     Background="Transparent" Foreground="{StaticResource GoldBrush}"
                     Width="50" Height="50"
                     Command="{Binding CloseFilterPreviewCommand}"
-                    Panel.ZIndex="99"/>
+                    Panel.ZIndex="99"
+                    IsCancel="{Binding IsWebViewVisible}"/>
         </Grid>
     </Grid>
 </Page>
