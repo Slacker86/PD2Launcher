@@ -203,6 +203,118 @@ namespace PD2Launcherv2
                 "This will render PD2 unable to run.");
         }
 
+        private static bool CheckDDrawLibrary()
+        {
+            const string DllFileName = "ddraw.dll";
+            string dllExpectedPath = Path.Combine(Env.ProcessDirPath, DllFileName);
+
+            if (!File.Exists(dllExpectedPath))
+            {
+                L.CallerWarning($"PD2-provided {DllFileName} not found under '{dllExpectedPath}'.");
+            }
+
+            IntPtr hModule = IntPtr.Zero;
+            string? modulePath = null;
+            FileVersionInfo? fileVersionInfo = null;
+
+            try
+            {
+                L.CallerInformation($"Loading {DllFileName}...");
+
+                hModule = Kernel32.LoadLibrary(DllFileName);
+
+                if (hModule == IntPtr.Zero)
+                {
+                    L.CallerWarning(Win32.GetLastErrorMessage(nameof(Kernel32.LoadLibrary), DllFileName));
+                }
+                else
+                {
+                    modulePath = Kernel32.GetModuleFileName(hModule);
+
+                    if (modulePath == null)
+                    {
+                        L.CallerWarning(Win32.GetLastErrorMessage(nameof(Kernel32.GetModuleFileName)));
+                    }
+                    else
+                    {
+                        try
+                        {
+                            fileVersionInfo = FileVersionInfo.GetVersionInfo(modulePath);
+                        }
+                        catch (FileNotFoundException ex)
+                        {
+                            L.CallerWarning(ex, $"{nameof(FileVersionInfo.GetVersionInfo)}() failed for '{modulePath}'.");
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                if (hModule != IntPtr.Zero)
+                {
+                    if (!Kernel32.FreeLibrary(hModule))
+                    {
+                        L.CallerWarning(Win32.GetLastErrorMessage(nameof(Kernel32.FreeLibrary)));
+                    }
+                }
+            }
+
+            if (modulePath == null)
+            {
+                return true;
+            }
+
+            if (!modulePath.Equals(dllExpectedPath, StringComparison.OrdinalIgnoreCase))
+            {
+                L.CallerWarning($"Loaded '{modulePath}' instead of expected '{dllExpectedPath}'.");
+            }
+            else
+            {
+                L.CallerInformation($"Loaded '{modulePath}'.");
+            }
+
+            if (fileVersionInfo == null)
+            {
+                return true;
+            }
+
+            if (fileVersionInfo.ProductName == null)
+            {
+                L.CallerWarning($"{DllFileName} contains no ProductName.");
+
+                return true;
+            }
+
+            if (fileVersionInfo.ProductName.Contains("d7vk", StringComparison.OrdinalIgnoreCase))
+            {
+                L.CallerWarning($"{DllFileName} with ProductName '{fileVersionInfo.ProductName}' recognized as D7VK.");
+
+                // <!>
+                return FailurePrompt(
+                    "Detected presence of D7VK ddraw.dll library that is known to trigger anti-cheat version compatibility warning and prohibit online play.\n" +
+                    "\n" +
+                    "Make sure to disable D7VK before running PD2.");
+            }
+            else if (fileVersionInfo.ProductName.Contains("cnc-ddraw", StringComparison.OrdinalIgnoreCase))
+            {
+                L.CallerInformation($"{DllFileName} with ProductName '{fileVersionInfo.ProductName}' recognized as cnc-ddraw.");
+            }
+            else if (fileVersionInfo.ProductName.Contains("Microsoft® Windows® Operating System", StringComparison.OrdinalIgnoreCase))
+            {
+                L.CallerInformation($"{DllFileName} with ProductName '{fileVersionInfo.ProductName}' recognized as a Windows built-in.");
+            }
+            else if (fileVersionInfo.ProductName.StartsWith("Wine ", StringComparison.OrdinalIgnoreCase))
+            {
+                L.CallerInformation($"{DllFileName} with ProductName '{fileVersionInfo.ProductName}' recognized as a Wine built-in.");
+            }
+            else
+            {
+                L.CallerWarning($"{DllFileName} with ProductName '{fileVersionInfo.ProductName}' not recognized.");
+            }
+
+            return true;
+        }
+
         private static bool CheckD2RegistrySettings()
         {
             // Check whether D2's 'InstallPath' registry value is correct, i.e. it resolves to the expected base D2 directory path.
@@ -580,6 +692,7 @@ namespace PD2Launcherv2
                 () => CheckGameDirPathEncoding(),
                 () => CheckIfDirectoriesWritable(),
                 () => CheckMsvc2019Runtime(),
+                () => CheckDDrawLibrary(),
                 () => CheckD2RegistrySettings(),
                 () => shouldSkipMpqChecks() || CheckIfMpqsExist(),
                 () => shouldSkipMpqChecks() || CheckIfNonStandardMpqsExist(),
