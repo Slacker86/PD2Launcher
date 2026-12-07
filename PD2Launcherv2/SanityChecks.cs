@@ -289,7 +289,6 @@ namespace PD2Launcherv2
             {
                 L.CallerWarning($"{DllFileName} with ProductName '{fileVersionInfo.ProductName}' recognized as D7VK.");
 
-                // <!>
                 return FailurePrompt(
                     "Detected presence of D7VK ddraw.dll library that is known to trigger anti-cheat version compatibility warning and prohibit online play.\n" +
                     "\n" +
@@ -353,13 +352,21 @@ namespace PD2Launcherv2
                     return true;
                 }
 
-                var installPath = (string?)registryKey.GetValue(InstallPathValueName);
+                object? installPathObject = registryKey.GetValue(InstallPathValueName);
 
-                if (installPath == null)
+                if (installPathObject == null)
                 {
                     L.CallerWarning($"Registry value '{InstallPathValueName}' not found.");
 
                     // The value does not exist, which is acceptable.
+                    return true;
+                }
+
+                if (installPathObject is not string installPath)
+                {
+                    L.CallerWarning($"Registry value '{InstallPathValueName}' cannot be represented as a {typeof(string)}.");
+
+                    // The value is not a valid string, which will be ignored.
                     return true;
                 }
 
@@ -376,14 +383,14 @@ namespace PD2Launcherv2
                     installPathNormalized = installPath;
                 }
 
-                string ExpectedPath = Env.GetBaseGameDirPath();
+                string gameDirPath = Env.GetBaseGameDirPath();
 
-                if (installPathNormalized != ExpectedPath)
+                if (!installPathNormalized.Equals(gameDirPath, StringComparison.OrdinalIgnoreCase))
                 {
                     // The path must be valid (pointing to an existing directory), yet incorrect, to trip up PD2.
                     if (Directory.Exists(installPathNormalized))
                     {
-                        L.CallerWarning($"Registry value '{InstallPathValueName}' does not match D2's expected path: '{ExpectedPath}' != '{installPath}' (actual).");
+                        L.CallerWarning($"Registry value '{InstallPathValueName}' does not match Diablo II's actual path: '{gameDirPath}' != '{installPath}' ('{InstallPathValueName}').");
                         L.CallerDebug("Prompting the user...");
 
                         if (MsgBox.Warn(
@@ -413,7 +420,7 @@ namespace PD2Launcherv2
                 }
                 else
                 {
-                    L.CallerInformation($"Registry value '{InstallPathValueName}' matches D2's expected path.");
+                    L.CallerInformation($"Registry value '{InstallPathValueName}' matches Diablo II's actual path.");
 
                     return true;
                 }
