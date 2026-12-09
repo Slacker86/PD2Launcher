@@ -306,6 +306,10 @@ namespace PD2Launcherv2
             {
                 L.CallerInformation($"{DllFileName} with ProductName '{fileVersionInfo.ProductName}' recognized as a Wine built-in.");
             }
+            else if (fileVersionInfo.ProductName.Equals("Wine", StringComparison.OrdinalIgnoreCase))
+            {
+                L.CallerInformation($"{DllFileName} with ProductName '{fileVersionInfo.ProductName}' recognized as a Proton built-in.");
+            }
             else
             {
                 L.CallerWarning($"{DllFileName} with ProductName '{fileVersionInfo.ProductName}' not recognized.");
