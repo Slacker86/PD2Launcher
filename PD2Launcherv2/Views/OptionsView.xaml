@@ -22,7 +22,7 @@
         <Image Source="pack://application:,,,/Resources/Images/bg_plain.jpg" Stretch="Fill"/>
         <!-- Options controls -->
         <Button x:Name="CloseButton" Style="{StaticResource CloseButtonStyle}" FontFamily="{StaticResource BlizzHeavy}" Command="{Binding CloseCommand}" FontSize="25" Content="X" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" Panel.ZIndex="99" IsCancel="True"/>
-        <ScrollViewer Margin="20" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Hidden">
+        <ScrollViewer Margin="20" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Hidden">
             <StackPanel>
                 <TextBlock Text="Options" FontSize="25" Margin="0,20,0,0" VerticalAlignment="Top" HorizontalAlignment="Center" Foreground="{StaticResource GoldBrush}" FontFamily="{StaticResource BlizzHeavy}"/>
                 <TextBlock x:Name="WindowsPermissionsText" Text="Windows Permissions" HorizontalAlignment="Center" FontSize="12" FontFamily="{StaticResource BlizzMedium}" Foreground="{StaticResource GoldLighterBrush}"/>
@@ -307,6 +307,9 @@
                     <TextBlock Text="Avoids crashes/freezing can affect performance" Style="{StaticResource OptionsSubText}" FontFamily="{StaticResource BlizzMedium}" Margin="50,0,0,-10" Foreground="{StaticResource GoldDarkerBrush}" FontSize="10"/>
                 </StackPanel>
             </StackPanel>
+            <ScrollViewer.Resources>
+                <Style TargetType="{x:Type ScrollBar}" BasedOn="{StaticResource CustomVerticalScrollBar}"/>
+            </ScrollViewer.Resources>
         </ScrollViewer>
     </Grid>
 </Page>
