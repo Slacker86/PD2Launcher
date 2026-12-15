@@ -55,12 +55,16 @@
                           FontSize="14">
                     <StackPanel>
                         <CheckBox x:Name="d2gl" Content="D2GL over Glide (-3dfx)" Style="{StaticResource CustomCheckBoxStyle}"
-                                     FontFamily="{StaticResource BlizzMedium}" Foreground="{StaticResource GoldBrush}" IsChecked="{Binding IsDdrawSelected, Converter={StaticResource InverseBool}, Mode=TwoWay}"
-                                     FontSize="14" HorizontalAlignment="Left" Margin="10,10,0,0"/>
+                                     FontFamily="{StaticResource BlizzMedium}" Foreground="{StaticResource GoldBrush}"
+                                     FontSize="14" HorizontalAlignment="Left" Margin="10,10,0,0"
+                                     IsChecked="{Binding IsDdrawSelected, Converter={StaticResource InverseBool}, Mode=TwoWay}"
+                                     IsEnabled="{Binding IsChecked, ElementName=ddraw, Mode=OneWay}"/>
                         <TextBlock Text="Note: Press Ctrl+O in-game to bring up D2GL settings overlay" FontSize="12" FontStyle="Italic" Margin="10,0,10,0" Foreground="{StaticResource GoldDarkerBrush}"/>
                         <CheckBox x:Name="ddraw" Content="cnc-ddraw (-ddraw)" Style="{StaticResource CustomCheckBoxStyle}"
-                                     FontFamily="{StaticResource BlizzMedium}" Foreground="{StaticResource GoldBrush}" IsChecked="{Binding IsDdrawSelected, Mode=TwoWay}"
-                                     FontSize="14" HorizontalAlignment="Left" Margin="10,5,0,0"/>
+                                     FontFamily="{StaticResource BlizzMedium}" Foreground="{StaticResource GoldBrush}"
+                                     FontSize="14" HorizontalAlignment="Left" Margin="10,5,0,0"
+                                     IsChecked="{Binding IsDdrawSelected, Mode=TwoWay}"
+                                     IsEnabled="{Binding IsChecked, ElementName=d2gl, Mode=OneWay}"/>
                     </StackPanel>
                 </GroupBox>
 
