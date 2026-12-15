@@ -22,33 +22,35 @@
         <Image Source="pack://application:,,,/Resources/Images/bg_plain.jpg" Stretch="Fill"/>
         <!-- Options controls -->
         <Button x:Name="CloseButton" Style="{StaticResource CloseButtonStyle}" FontFamily="{StaticResource BlizzHeavy}" Command="{Binding CloseCommand}" FontSize="25" Content="X" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" Panel.ZIndex="99" IsCancel="True"/>
-        <ScrollViewer Margin="20" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Hidden">
-            <StackPanel>
-                <TextBlock Text="Options" FontSize="25" Margin="0,20,0,0" VerticalAlignment="Top" HorizontalAlignment="Center" Foreground="{StaticResource GoldBrush}" FontFamily="{StaticResource BlizzHeavy}"/>
-                <TextBlock x:Name="WindowsPermissionsText" Text="Windows Permissions" HorizontalAlignment="Center" FontSize="12" FontFamily="{StaticResource BlizzMedium}" Foreground="{StaticResource GoldLighterBrush}"/>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <Image x:Name="WineLogo32Image" Source="/Resources/Images/winelogo32.png" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                    <Button x:Name="SetWindowsPermissions" Content="Set" Style="{StaticResource CustomColorChangeButton}"
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,40,0,0">
+            <TextBlock Text="Options" FontSize="25" Foreground="{StaticResource GoldBrush}" FontFamily="{StaticResource BlizzHeavy}" HorizontalAlignment="Center"/>
+            <TextBlock x:Name="WindowsPermissionsText" Text="Windows Permissions" FontSize="12" FontFamily="{StaticResource BlizzMedium}" Foreground="{StaticResource GoldLighterBrush}" Height="13" HorizontalAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" Height="35" HorizontalAlignment="Center">
+                <Image x:Name="WineLogo32Image" Source="/Resources/Images/winelogo32.png" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                <Button x:Name="SetWindowsPermissions" Content="Set" Style="{StaticResource CustomColorChangeButton}"
                                     Width="75" Height="25" FontSize="12" Margin="5" Foreground="Black"
                                     Command="{Binding SetWindowsPermissionsCommand}" FontFamily="{StaticResource BlizzLight}">
-                        <Button.ToolTip>
-                            <ToolTip>
-                                <TextBlock Text="If you're encountering windows permissions errors, try setting Windows permissions."/>
-                            </ToolTip>
-                        </Button.ToolTip>
-                    </Button>
+                    <Button.ToolTip>
+                        <ToolTip>
+                            <TextBlock Text="If you're encountering windows permissions errors, try setting Windows permissions."/>
+                        </ToolTip>
+                    </Button.ToolTip>
+                </Button>
 
-                    <Button x:Name="RemoveWindowsPermissions" Content="Remove" Style="{StaticResource CustomColorChangeButton}"
+                <Button x:Name="RemoveWindowsPermissions" Content="Remove" Style="{StaticResource CustomColorChangeButton}"
                                     Width="75" Height="25" Margin="5" FontSize="12" Foreground="Black"
                                     Command="{Binding RemoveWindowsPermissionsCommand}" FontFamily="{StaticResource BlizzLight}">
-                        <Button.ToolTip>
-                            <ToolTip>
-                                <TextBlock Text="Remove Windows permissions if no longer needed."/>
-                            </ToolTip>
-                        </Button.ToolTip>
-                    </Button>
-                    <Image x:Name="WineLogo32ImageCopy" Source="/Resources/Images/winelogo32.png" Visibility="Hidden"/>
-                </StackPanel>
+                    <Button.ToolTip>
+                        <ToolTip>
+                            <TextBlock Text="Remove Windows permissions if no longer needed."/>
+                        </ToolTip>
+                    </Button.ToolTip>
+                </Button>
+                <Image x:Name="WineLogo32ImageCopy" Source="/Resources/Images/winelogo32.png" Visibility="Hidden"/>
+            </StackPanel>
+        </StackPanel>
+        <ScrollViewer Margin="20,116,20,20" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Hidden">
+            <StackPanel>
 
                 <GroupBox Header="Graphics" Margin="10,0,0,0" FontWeight="Bold" BorderThickness="0" 
                           FontFamily="{StaticResource BlizzMedium}" Foreground="{StaticResource GoldLighterBrush}"
@@ -174,8 +176,8 @@
                               FontFamily="{StaticResource BlizzMedium}" Foreground="{StaticResource GoldBrush}" 
                               FontSize="12" Margin="10,10,10,0"
                               IsChecked="{Binding ResizableWindow, Mode=TwoWay}" />
-                    <TextBlock Text="Default DDraw Settings" HorizontalAlignment="Right" FontSize="14" Height="50" Width="150"  TextWrapping="Wrap" Foreground="{StaticResource SoftWhite}" FontFamily="{StaticResource BlizzMedium}" Style="{StaticResource OptionsSubText}" Margin="-15"/>
-                    <Button Content="Default DDraw" FontSize="14" HorizontalAlignment="Right" FontFamily="{StaticResource BlizzMedium}" Style="{StaticResource CustomColorChangeButton}" Command="{Binding RestoreDefaultsCommand}" Margin="0"/>
+                    <TextBlock Text="Default DDraw Settings" HorizontalAlignment="Right" FontSize="14"  TextWrapping="Wrap" Foreground="{StaticResource SoftWhite}" FontFamily="{StaticResource BlizzMedium}" Style="{StaticResource OptionsSubText}" Margin="0,10,20,0" Width="{Binding ActualWidth, ElementName=DefaultDDrawButton, Mode=OneWay}"/>
+                    <Button x:Name="DefaultDDrawButton" Content="Default DDraw" FontSize="14" HorizontalAlignment="Right" FontFamily="{StaticResource BlizzMedium}" Style="{StaticResource CustomColorChangeButton}" Command="{Binding RestoreDefaultsCommand}" Margin="0,0,20,0"/>
                     <Button x:Name="ShowAdvancedOptionsButton"
                                 Content="Show Advanced Options"
                                 FontFamily="{StaticResource BlizzHeavy}"
