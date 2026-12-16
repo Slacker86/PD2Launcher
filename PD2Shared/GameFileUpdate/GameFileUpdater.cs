@@ -865,9 +865,12 @@ namespace PD2Shared.GameFileUpdate
             NonFinalizingDigest digest = null!;
             NonFinalizingXxh3 xxh3Digest = null!;
             long totalBytesWritten = 0;
+            long totalBytesDownloaded = 0;
 
             try
             {
+                Stopwatch downloadStopwatch = Stopwatch.StartNew();
+
                 L.CallerDebug($"{url}: downloading...");
 
                 using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
@@ -950,6 +953,7 @@ namespace PD2Shared.GameFileUpdate
                             {
                                 xxh3Digest.Update(buffer, 0, bytesRead);
                             }
+                            totalBytesDownloaded += bytesRead;
                             totalBytesWritten += bytesRead;
                             progress?.Report(Tuple.Create<long, long, long?, bool>(bytesRead, totalBytesWritten, totalFileSize, false));
                         }
@@ -959,6 +963,8 @@ namespace PD2Shared.GameFileUpdate
                             L.CallerError($"{url}: {digest.HashName} mismatch");
                             throw new DownloadHashMismatchException(innerException: null, digest.HashName);
                         }
+
+                        L.CallerDebug($"{url}: downloaded {Utils.Formatting.FormatSizeInMiB(totalBytesDownloaded)} in {downloadStopwatch.Elapsed}");
 
                         return new DownloadResult((Xxh3Hash)xxh3Digest.GetHash());
                     }
