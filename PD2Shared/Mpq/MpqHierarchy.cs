@@ -48,6 +48,7 @@ namespace PD2Shared.Mpq
         public static async Task<MpqHierarchy> CreateAsync(
             string mpqDirPath,
             IProgress<ProgressValues.IData>? progress = null,
+            int? maxConcurrency = default,
             CancellationToken cancellationToken = default)
         {
             using LoggedRoutine loggedRoutine = new();
@@ -73,7 +74,7 @@ namespace PD2Shared.Mpq
             ParallelOptions parallelOptions = new()
             {
                 CancellationToken = cancellationToken,
-                MaxDegreeOfParallelism = Environment.ProcessorCount
+                MaxDegreeOfParallelism = Env.GetConcurrency(maxConcurrency)
             };
 
             await Parallel.ForEachAsync(KnownMpqEx.Values, parallelOptions, async (mpq, ct) =>
@@ -332,9 +333,9 @@ namespace PD2Shared.Mpq
             return mpqHierarchy;
         }
 
-        public static MpqHierarchy Create(string mpqDirPath)
+        public static MpqHierarchy Create(string mpqDirPath, int? maxConcurrency = default)
         {
-            return Task.Factory.StartNew(() => CreateAsync(mpqDirPath)).Unwrap().GetAwaiter().GetResult();
+            return Task.Factory.StartNew(() => CreateAsync(mpqDirPath, maxConcurrency: maxConcurrency)).Unwrap().GetAwaiter().GetResult();
         }
     }
 }

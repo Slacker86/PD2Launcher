@@ -191,9 +191,12 @@ namespace PD2Shared.Mpq
             IProgress<ProgressValues.IData>? progress = null,
             IProgress<bool>? errorIndicatorProgress = null,
             VerificationExclusions exclusions = VerificationExclusions.AudioVideo,
+            int? maxConcurrency = default,
             CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(hierarchy, nameof(hierarchy));
+
+            int concurrency = Env.GetConcurrency(maxConcurrency);
 
             using LoggedRoutine loggedRoutine = new();
 
@@ -293,9 +296,9 @@ namespace PD2Shared.Mpq
 
             using (updateTimer)
             {
-                var fileVerifyTasks = new Task[Environment.ProcessorCount];
+                var fileVerifyTasks = new Task[concurrency];
 
-                for (int workerIdx = 0; workerIdx < Environment.ProcessorCount; ++workerIdx)
+                for (int workerIdx = 0; workerIdx < fileVerifyTasks.Length; ++workerIdx)
                 {
                     fileVerifyTasks[workerIdx] = Task.Factory.StartNew(() =>
                     {
@@ -455,9 +458,12 @@ namespace PD2Shared.Mpq
             MpqHierarchy hierarchy,
             IProgress<ProgressValues.IData>? progress = null,
             int progressUpdateIntervalMilliseconds = UpdateThrottle.DefaultIntervalMilliseconds,
+            int? maxConcurrency = default,
             CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(hierarchy, nameof(hierarchy));
+
+            int concurrency = Env.GetConcurrency(maxConcurrency);
 
             using LoggedRoutine loggedRoutine = new();
 
@@ -520,9 +526,9 @@ namespace PD2Shared.Mpq
 
             using (updateTimer)
             {
-                var fileVerifyTasks = new Task[Environment.ProcessorCount];
+                var fileVerifyTasks = new Task[concurrency];
 
-                for (int workerIdx = 0; workerIdx < Environment.ProcessorCount; ++workerIdx)
+                for (int workerIdx = 0; workerIdx < fileVerifyTasks.Length; ++workerIdx)
                 {
                     fileVerifyTasks[workerIdx] = Task.Factory.StartNew(() =>
                     {

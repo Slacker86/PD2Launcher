@@ -767,7 +767,8 @@ namespace PD2Launcherv2
                                 var hierarchy = await MpqHierarchy.CreateAsync(
                                     Env.GetBaseGameDirPath(),
                                     new ProgressWithCookie<ProgressValues.IData>(_progressCookie, UpdateProgressValues),
-                                    _currentCts.Token);
+                                    maxConcurrency: default,
+                                    cancellationToken: _currentCts.Token);
 
                                 _progressCookie.Advance();
 
@@ -780,7 +781,8 @@ namespace PD2Launcherv2
                                     new ProgressWithCookie<ProgressValues.IData>(_progressCookie, UpdateProgressValues),
                                     new ProgressWithCookie<bool>(_progressCookie, ToggleProgressErrorIndicator),
                                     mpqVerificationExclusions.Value,
-                                    _currentCts.Token);
+                                    maxConcurrency: default,
+                                    cancellationToken: _currentCts.Token);
 
                                 // Clear progress indicator at this point
                                 UpdateProgressValues(new ProgressValues().Clear().Extract());
