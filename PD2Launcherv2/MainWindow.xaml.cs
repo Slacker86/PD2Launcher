@@ -671,7 +671,8 @@ namespace PD2Launcherv2
                                     new ProgressWithCookie<bool>(_progressCookie, ToggleOffline),
                                     new ProgressWithCookie<bool>(_progressCookie, ToggleProgressErrorIndicator),
                                     new ProgressWithCookie<IPAddress>(_progressCookie, EndPointStatsAddIPAddress),
-                                    _currentCts.Token);
+                                    maxConcurrency: default,
+                                    cancellationToken: _currentCts.Token);
                             }
                             catch (OperationCanceledException ex) when (ex.CancellationToken == _currentCts.Token)
                             {

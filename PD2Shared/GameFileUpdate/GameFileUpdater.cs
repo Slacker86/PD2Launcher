@@ -1432,15 +1432,16 @@ namespace PD2Shared.GameFileUpdate
             IProgress<bool>? offlineIndicatorProgress = null,
             IProgress<bool>? downloadErrorIndicatorProgress = null,
             IProgress<IPAddress>? addEndPointIpProgress = null,
+            int? maxConcurrency = default,
             CancellationToken cancellationToken = default)
         {
-            using var loggedRoutine = new LoggedRoutine();
-
-            var parallelOptions = new ParallelOptions
+            ParallelOptions parallelOptions = new()
             {
                 CancellationToken = cancellationToken,
-                MaxDegreeOfParallelism = Environment.ProcessorCount
+                MaxDegreeOfParallelism = Env.GetConcurrency(maxConcurrency)
             };
+
+            using var loggedRoutine = new LoggedRoutine();
 
             // Force refresh of all DNS cache entries
             await _dnsCacheSemaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
