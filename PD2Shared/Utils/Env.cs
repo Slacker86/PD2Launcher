@@ -116,5 +116,15 @@ namespace PD2Shared.Utils
         {
             return await Task.Run(() => TryGetFileSize(path)).ConfigureAwait(false);
         }
+
+        public static int GetConcurrency(int? concurrency = default)
+        {
+            if (concurrency.HasValue && concurrency.Value < 1)
+            {
+                throw new ArgumentException($"{nameof(concurrency)} must be >= 1", nameof(concurrency));
+            }
+
+            return concurrency ?? Environment.ProcessorCount;
+        }
     }
 }
