@@ -219,7 +219,7 @@ namespace PD2Launcherv2
                 }
             }
 
-            L.CallerInformation($"Using up to {Environment.ProcessorCount} concurrent task(s)");
+            L.CallerInformation($"Using up to {Env.GetConcurrency()} concurrent task(s)");
 
             if (!SanityChecks.Run())
             {
