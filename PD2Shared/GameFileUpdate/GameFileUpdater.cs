@@ -745,35 +745,49 @@ namespace PD2Shared.GameFileUpdate
 
             L.CallerDebug($"{url}: querying...");
 
-            using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-            response.ThrowIfUnsuccessful();
-
-            // Ranges are explicitly supported if server responds with 206.
-            // A response of 200 and "Accept-Ranges: bytes" means the server generally accepts ranges, but cannot fulfill this particular request
-            // (likely due to encoding) and will send the entire file instead.
-            var acceptsRanges = response.StatusCode == System.Net.HttpStatusCode.PartialContent;
-
+            try
             {
-                var h = response.Content.Headers;
+                using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
 
-                // 206 should also contain Content-Range header
-                if (acceptsRanges && h.ContentRange != null)
+                response.ThrowIfUnsuccessful();
+
+                // Ranges are explicitly supported if server responds with 206.
+                // A response of 200 and "Accept-Ranges: bytes" means the server generally accepts ranges, but cannot fulfill this particular request
+                // (likely due to encoding) and will send the entire file instead.
+                var acceptsRanges = response.StatusCode == System.Net.HttpStatusCode.PartialContent;
+
                 {
-                    var contentLengthStr = h.ContentLength == null ? "?" : Formatting.FormatSizeInMiB(h.ContentLength.Value);
+                    var h = response.Content.Headers;
 
-                    var cr = h.ContentRange;
-                    L.CallerDebug($"{url}: {(int)response.StatusCode} ({response.StatusCode}); Content-Range: {cr.From?.ToString() ?? ""}-{cr.To?.ToString() ?? ""}/{cr.Length?.ToString() ?? "*"}; Content-Length: {h.ContentLength?.ToString() ?? "?"} ({contentLengthStr})");
+                    // 206 should also contain Content-Range header
+                    if (acceptsRanges && h.ContentRange != null)
+                    {
+                        var contentLengthStr = h.ContentLength == null ? "?" : Formatting.FormatSizeInMiB(h.ContentLength.Value);
 
-                    return cr.Length ?? h.ContentLength;
+                        var cr = h.ContentRange;
+                        L.CallerDebug($"{url}: {(int)response.StatusCode} ({response.StatusCode}); Content-Range: {cr.From?.ToString() ?? ""}-{cr.To?.ToString() ?? ""}/{cr.Length?.ToString() ?? "*"}; Content-Length: {h.ContentLength?.ToString() ?? "?"} ({contentLengthStr})");
+
+                        return cr.Length ?? h.ContentLength;
+                    }
+                    else
+                    {
+                        var contentLengthStr = h.ContentLength == null ? "?" : Formatting.FormatSizeInMiB(h.ContentLength.Value);
+
+                        L.CallerWarning($"{url}: {(int)response.StatusCode} ({response.StatusCode}); Content-Length: {h.ContentLength?.ToString() ?? "?"} ({contentLengthStr})");
+
+                        return h.ContentLength;
+                    }
                 }
-                else
-                {
-                    var contentLengthStr = h.ContentLength == null ? "?" : Formatting.FormatSizeInMiB(h.ContentLength.Value);
-
-                    L.CallerWarning($"{url}: {(int)response.StatusCode} ({response.StatusCode}); Content-Length: {h.ContentLength?.ToString() ?? "?"} ({contentLengthStr})");
-
-                    return h.ContentLength;
-                }
+            }
+            catch (OperationCanceledException ex) when (ex.CancellationToken == ct)
+            {
+                // Rethrow own cancellation
+                throw;
+            }
+            catch (Exception ex)
+            {
+                L.CallerError(ex, $"{url}: querying failed.");
+                throw;
             }
         }
 
