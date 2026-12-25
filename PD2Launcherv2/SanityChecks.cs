@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Text;
+using System.Text.Json;
 using System.Windows;
 using PD2Launcherv2.Utils;
 using PD2Launcherv2.Utils.Gl;
@@ -431,6 +432,83 @@ namespace PD2Launcherv2
             }
         }
 
+        private static bool CheckSGD2FreeResJson()
+        {
+            // Check whether SGD2FreeResolution JSON config file is malformed, in which case -- offer to remove it,
+            // otherwise SGD2FreeRes will get stuck in an error loop until resolved.
+
+            const string ConfigFileName = "SGD2FreeResolution.json";
+            string configFilePath = Path.Combine(Env.GetCwd(), ConfigFileName);
+
+            L.CallerInformation($"Checking '{configFilePath}'...");
+
+            if (!File.Exists(configFilePath))
+            {
+                L.CallerWarning("File not found. Bailing out.");
+                return true;
+            }
+
+            FileStream? configFileStream = null;
+
+            try
+            {
+                try
+                {
+                    // Allow subsequently deleting the file if needed w/o having to close the stream first.
+                    // Also, allow calling Dispose() at the end to be able to handle any exceptions now.
+                    configFileStream = new(configFilePath, FileMode.Open, FileAccess.Read, FileShare.Delete, 4096, FileOptions.SequentialScan);
+                }
+                catch (Exception ex)
+                {
+                    L.CallerWarning(ex, $"Failed to open '{ConfigFileName}'. Bailing out.");
+                    // Let SGD2FreeRes handle this
+                    return true;
+                }
+
+                try
+                {
+                    // Use default JsonDocumentOptions, meaning a standard-compliant parsing behavior accepting no trailing commas nor comments,
+                    // just like SGD2FreeRes.
+                    using JsonDocument jsonDoc = JsonDocument.Parse(configFileStream);
+
+                    L.CallerInformation("File parsed successfully.");
+
+                    return true;
+                }
+                catch (JsonException jsonEx)
+                {
+                    L.CallerWarning(jsonEx, $"Failed to parse '{ConfigFileName}'.");
+                    L.CallerDebug("Prompting the user...");
+
+                    if (MsgBox.Exception(
+                        jsonEx,
+                        $"Failed to parse '{ConfigFileName}'.\n" +
+                        "This will lead to an error loop in 'SlashGaming Diablo II Free Resolution' until the file has been fixed/removed.\n" +
+                        "\n" +
+                        "Attempt to remove the offending file now?",
+                        MessageBoxImage.Warning,
+                        MessageBoxButton.YesNo,
+                        MessageBoxResult.Yes) == MessageBoxResult.No)
+                    {
+                        L.CallerWarning("User declined to remove the offending file.");
+
+                        return true;
+                    }
+
+                    L.CallerInformation($"Removing '{configFilePath}'...");
+                    // Let it throw on failure
+                    File.Delete(configFilePath);
+
+                    return true;
+                }
+            }
+            finally
+            {
+                // ...finally, dispose of the stream
+                configFileStream?.Dispose();
+            }
+        }
+
         private static bool CheckIfMpqsExist()
         {
             var dirPath = Env.GetBaseGameDirPath();
@@ -705,6 +783,7 @@ namespace PD2Launcherv2
                 () => CheckMsvc2019Runtime(),
                 () => CheckDDrawLibrary(),
                 () => CheckD2RegistrySettings(),
+                () => CheckSGD2FreeResJson(),
                 () => shouldSkipMpqChecks() || CheckIfMpqsExist(),
                 () => shouldSkipMpqChecks() || CheckIfNonStandardMpqsExist(),
                 () => shouldSkipMpqChecks() || CreateMpqHierarchy(ref hierarchy),
