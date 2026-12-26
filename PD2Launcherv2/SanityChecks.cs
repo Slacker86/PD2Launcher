@@ -584,27 +584,27 @@ namespace PD2Launcherv2
                 return false;
             }
 
-            List<Func<bool>> sanityChecks = new()
+            Func<bool>[] sanityChecks = new[]
             {
-                () => CheckGameDirPathEncoding(),
-                () => CheckIfDirectoriesWritable(),
-                () => CheckMsvc2019Runtime(),
-                () => CheckDDrawLibrary(),
+                CheckGameDirPathEncoding,
+                CheckIfDirectoriesWritable,
+                CheckMsvc2019Runtime,
+                CheckDDrawLibrary,
                 () => shouldSkipMpqChecks() || CheckIfMpqsExist(),
                 () => shouldSkipMpqChecks() || CheckIfNonStandardMpqsExist(),
                 () => shouldSkipMpqChecks() || CreateMpqHierarchy(ref hierarchy),
                 () => shouldSkipMpqChecks() || VerifyMpqLanguageVersion(hierarchy),
                 () => shouldSkipMpqChecks() || VerifyMpqsQuick(hierarchy),
-                () => TestGlContext()
+                TestGlContext
             };
 
-            using LoggedScope loggedScope = new($"Running {sanityChecks.Count} sanity check(s)...");
+            using LoggedScope loggedScope = new($"Running {sanityChecks.Length} sanity check(s)...");
 
-            for (int i = 0; i < sanityChecks.Count; ++i)
+            for (int i = 0; i < sanityChecks.Length; ++i)
             {
                 var check = sanityChecks[i];
 
-                L.CallerInformation($"> {i + 1}/{sanityChecks.Count}");
+                L.CallerInformation($"> {i + 1}/{sanityChecks.Length}");
 
                 if (!check())
                 {
