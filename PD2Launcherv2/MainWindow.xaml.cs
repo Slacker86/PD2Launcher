@@ -915,6 +915,13 @@ namespace PD2Launcherv2
                     }
 
                     {
+                        UpdatePlayButtonText("Launch checks...");
+
+                        if (!LaunchChecks.Run())
+                        {
+                            return;
+                        }
+
                         UpdatePlayButtonText("Launching...");
 
                         bool useAutoClose = AutoCloseAfterLaunch;
