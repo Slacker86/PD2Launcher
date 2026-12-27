@@ -12,7 +12,7 @@ namespace PD2Shared.Utils
         {
             string format = $"{{0:N{precision}}}{{1}}";
 
-            return string.Format(CultureInfo.InvariantCulture, format, value, unitsStr);
+            return string.Format(format, value, unitsStr);
         }
 
         // Don't attempt any sophisticated human-readable formatting for now
