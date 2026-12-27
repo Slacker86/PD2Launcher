@@ -649,12 +649,21 @@ namespace PD2Launcherv2
                                     }
                                     else
                                     {
-                                        return MsgBox.Exception(
+                                        L.CallerDebug("Prompting the user...");
+
+                                        bool forceContinue = MsgBox.Exception(
                                             ex.InnerException,
                                             string.Join('\n', cause, effect, OfflineActionMsg),
                                             MessageBoxImage.Warning,
                                             MessageBoxButton.YesNo,
                                             MessageBoxResult.No) == MessageBoxResult.Yes;
+
+                                        if (forceContinue)
+                                        {
+                                            L.CallerWarning("User ignored the failure.");
+                                        }
+
+                                        return forceContinue;
                                     }
                                 }
                             }
@@ -1655,6 +1664,8 @@ namespace PD2Launcherv2
 
                 if (Wine.IsRunningUnderWine)
                 {
+                    L.CallerDebug("Prompting the user with first time Wine setup...");
+
                     if (MsgBox.Info(
                         "It appears to be the first time the launcher has been run.\n" +
                         "Additionally, it's running under Wine.\n" +
@@ -1671,6 +1682,10 @@ namespace PD2Launcherv2
                         });
 
                         localStorageUpdated = true;
+                    }
+                    else
+                    {
+                        L.CallerWarning("User declined to set up launcher options for maximum Wine compatibility.");
                     }
 
                     if (MsgBox.Info(
@@ -1705,6 +1720,10 @@ namespace PD2Launcherv2
                                     MsgBox.Exception(ex, "Failed to set up regedit:");
                                 }
                             }
+                            else
+                            {
+                                L.CallerWarning("User declined to review the changes made.");
+                            }
                         }
                         catch (Wine.WineException ex)
                         {
@@ -1716,6 +1735,10 @@ namespace PD2Launcherv2
                             L.CallerError(ex, "Failed to apply Wine configuration.");
                             MsgBox.Exception(ex, "Failed to apply Wine configuration:");
                         }
+                    }
+                    else
+                    {
+                        L.CallerWarning("User declined to apply PD2-specific Wine configuration.");
                     }
                 }
 
