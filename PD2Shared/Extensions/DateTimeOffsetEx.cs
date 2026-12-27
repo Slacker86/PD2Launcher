@@ -6,7 +6,7 @@ namespace PD2Shared.Extensions
     {
         public static string ToRfc1123(this DateTimeOffset dateTimeOffset)
         {
-            return dateTimeOffset.ToString("R", CultureInfo.InvariantCulture);
+            return dateTimeOffset.ToString("R");
         }
     }
 }

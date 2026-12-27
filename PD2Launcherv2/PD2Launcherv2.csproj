@@ -21,6 +21,7 @@
     <SelfContained>false</SelfContained>
     <_IsPortable>true</_IsPortable>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <StartupObject>PD2Launcherv2.EntryPoint</StartupObject>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">

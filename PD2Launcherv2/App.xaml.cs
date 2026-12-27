@@ -6,9 +6,9 @@ using PD2Shared.Models;
 using PD2Shared.Storage;
 using PD2Launcherv2.ViewModels;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Net.Http;
-using System.Text;
 using System.Windows;
 using PD2Launcherv2.Utils;
 using PD2Shared.GameFileUpdate;
@@ -190,6 +190,8 @@ namespace PD2Launcherv2
                     }
                 }
             }
+
+            L.CallerInformation($"Using '{CultureInfo.CurrentCulture.DisplayName}' {nameof(CultureInfo)}");
 
             if (Wine.IsRunningUnderWine)
             {
