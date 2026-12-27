@@ -1486,7 +1486,7 @@ namespace PD2Launcherv2
             {
                 if (GlTest.BestCtx == null)
                 {
-                    MsgBox.Warn("Selected D2GL renderer wrapper might not work as GL context creation test has not been performed.");
+                    MsgBox.Warn("Selected D2GL renderer wrapper might not work as GL context creation has not been tested.");
                 }
                 else if (GlTest.BestCtx.GlCtxInfo == null && GlTest.BestCtx.StageReached.IndicatesGlFailure())
                 {
@@ -1517,7 +1517,7 @@ namespace PD2Launcherv2
             {
                 if (GlTest.BestCtx == null)
                 {
-                    MsgBox.Warn("Selected cnc-ddraw renderer wrapper (set to OpenGL renderer) might not work as GL context creation test has not been performed.");
+                    MsgBox.Warn("Selected cnc-ddraw renderer wrapper (set to OpenGL renderer) might not work as GL context creation has not been tested.");
                 }
                 else if (GlTest.BestCtx.GlCtxInfo == null && GlTest.BestCtx.StageReached.IndicatesGlFailure())
                 {
