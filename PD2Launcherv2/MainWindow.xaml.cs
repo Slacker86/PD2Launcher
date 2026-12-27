@@ -820,6 +820,8 @@ namespace PD2Launcherv2
                                     }
                                     else
                                     {
+                                        L.CallerDebug("Prompting the user...");
+
                                         if (MsgBox.Warn(
                                             $"MPQ verification encountered {errorCount} error(s).\n" +
                                             "\n" +
@@ -834,6 +836,8 @@ namespace PD2Launcherv2
                                         {
                                             return;
                                         }
+
+                                        L.CallerWarning("User ignored MPQ verification failure.");
                                     }
                                 }
                             }
@@ -857,6 +861,8 @@ namespace PD2Launcherv2
                                 }
                                 else
                                 {
+                                    L.CallerDebug("Prompting the user...");
+
                                     if (MsgBox.Exception(
                                         ex,
                                         $"MPQ verification failed.\n" +
@@ -870,6 +876,8 @@ namespace PD2Launcherv2
                                     {
                                         return;
                                     }
+
+                                    L.CallerWarning("User ignored MPQ verification failure.");
                                 }
                             }
                         }
