@@ -19,7 +19,7 @@ namespace PD2Launcherv2
     {
         private static bool CriticalFailurePrompt(Exception exception, string message)
         {
-            L.CallerWarning("User being prompted upon launch check failure...");
+            L.CallerDebug("Prompting the user...");
 
             if (MsgBox.Exception(
                 exception,
