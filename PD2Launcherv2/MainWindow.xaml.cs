@@ -778,6 +778,8 @@ namespace PD2Launcherv2
                     }
 
                     {
+                        L.Separator();
+
                         UpdatePlayButtonText("Launch checks...");
 
                         if (!LaunchChecks.Run())
