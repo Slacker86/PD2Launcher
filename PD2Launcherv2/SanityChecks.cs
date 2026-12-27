@@ -331,18 +331,18 @@ namespace PD2Launcherv2
                 if (MsgBox.Warn(
                     "Launcher has detected to have previously crashed while attempting to test GL context creation.\n" +
                     "\n" +
-                    "Would you like to rerun the test as normal or skip running it this time?",
+                    "Would you like to run the test as normal?",
                     MessageBoxButton.YesNo,
                     MessageBoxResult.Yes) == MessageBoxResult.Yes)
                 {
-                    L.CallerDebug("User agreed to rerun the test -- attempting to remove the flag file...");
+                    L.CallerDebug("User agreed to run the test -- attempting to remove the flag file...");
 
                     // Let this throw on failure
                     File.Delete(FlagFilePath);
                 }
                 else
                 {
-                    L.CallerWarning("User declined to rerun the test -- leaving the flags file intact.");
+                    L.CallerWarning("User declined to run the test -- leaving the flag file intact.");
 
                     return true;
                 }
