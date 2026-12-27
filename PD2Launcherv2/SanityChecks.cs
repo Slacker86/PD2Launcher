@@ -20,7 +20,7 @@ namespace PD2Launcherv2
 
         private static bool FailurePrompt(Exception exception, string message)
         {
-            L.CallerWarning("User being prompted upon sanity check failure...");
+            L.CallerDebug("Prompting the user...");
 
             if (MsgBox.Exception(
                 exception,
