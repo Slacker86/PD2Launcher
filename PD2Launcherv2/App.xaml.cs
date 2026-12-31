@@ -197,7 +197,7 @@ namespace PD2Launcherv2
             {
                 if (Wine.Version != null)
                 {
-                    string wineVersionStr = Wine.Version.ToString();
+                    string wineVersionStr = Wine.Version;
 
                     if (Wine.BuildId != null)
                     {

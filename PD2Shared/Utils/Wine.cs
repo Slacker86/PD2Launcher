@@ -66,11 +66,9 @@ namespace PD2Shared.Utils
 
         static Wine()
         {
-            string? versionString;
-
             try
             {
-                versionString = DllImports.wine_get_version();
+                Version = DllImports.wine_get_version();
             }
             catch (EntryPointNotFoundException)
             {
@@ -78,15 +76,6 @@ namespace PD2Shared.Utils
             }
 
             IsRunningUnderWine = true;
-
-            if (Version.TryParse(versionString, out Version? version))
-            {
-                Version = version;
-            }
-            else
-            {
-                L.CallerError($"Failed to parse output of {nameof(DllImports.wine_get_version)}(): '{versionString}'");
-            }
 
             try
             {
@@ -114,7 +103,7 @@ namespace PD2Shared.Utils
         }
 
         public static bool IsRunningUnderWine { get; }
-        public static Version? Version { get; }
+        public static string? Version { get; }
         public static string? BuildId { get; }
         public static string? OsName { get; }
         public static string? OsRelease { get; }
