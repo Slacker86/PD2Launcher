@@ -190,7 +190,7 @@ namespace PD2Launcherv2
                 }
             }
 
-            L.CallerInformation($"Using '{CultureInfo.CurrentCulture.DisplayName}' {nameof(CultureInfo)}");
+            L.CallerInformation($"Using '{CultureInfo.CurrentCulture.DisplayName}' {typeof(CultureInfo)}");
 
             if (Wine.IsRunningUnderWine)
             {
