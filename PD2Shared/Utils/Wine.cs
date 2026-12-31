@@ -128,9 +128,10 @@ namespace PD2Shared.Utils
             // "Version"="win7"
             //
             // [HKEY_CURRENT_USER\Software\Wine\AppDefaults\Game.exe\DllOverrides]
-            // ; Provided DDraw wrapper
-            // "ddraw"="native"
-            // ; MSVC2019 runtime
+            // ; Provided cnc-ddraw
+            // "*ddraw"="native,builtin"
+            //
+            // ; MSVC2019 runtime (if installed separately, yet not required otherwise)
             // "*api-ms-win-crt-conio-l1-1-0"="native,builtin"
             // "*api-ms-win-crt-heap-l1-1-0"="native,builtin"
             // "*api-ms-win-crt-locale-l1-1-0"="native,builtin"
@@ -175,8 +176,8 @@ namespace PD2Shared.Utils
                     throw new WineException($"Failed to create registry key: '{Registry.CurrentUser}\\{HkcuDllOverridesKeyPath}'");
                 }
 
-                // Provided DDraw wrapper
-                key.SetValue("ddraw", "native", RegistryValueKind.String);
+                // Provided cnc-ddraw
+                key.SetValue("*ddraw", "native,builtin", RegistryValueKind.String);
 
                 // MSVC2019 runtime libs
                 foreach (var libName in Msvc2019Libs)
