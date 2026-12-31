@@ -28,6 +28,7 @@ namespace PD2Shared.Helpers
         public Process LaunchGame(ILocalStorage localStorage, EventHandler? exitedEventHandler = null)
         {
             LauncherArgs launcherArgs = localStorage.LoadSection<LauncherArgs>(StorageKey.LauncherArgs);
+            DdrawOptions ddrawOptions = localStorage.LoadSection<DdrawOptions>(StorageKey.DdrawOptions);
 
             Process process = new()
             {
@@ -36,7 +37,7 @@ namespace PD2Shared.Helpers
                 {
                     WorkingDirectory = Env.GetCwd(),
                     FileName = Path.Combine(Env.GetCwd(), "Game.exe"),
-                    Arguments = ConstructLaunchArguments(launcherArgs),
+                    Arguments = ConstructLaunchArguments(launcherArgs, ddrawOptions),
                     // Run via shell to prevent throwing a Win32Exception with 'The requested operation requires elevation'
                     // whenever the executable is marked to run as elevated.
                     UseShellExecute = true
@@ -54,7 +55,7 @@ namespace PD2Shared.Helpers
             return process;
         }
 
-        private string ConstructLaunchArguments(LauncherArgs launcherArgs)
+        private string ConstructLaunchArguments(LauncherArgs launcherArgs, DdrawOptions ddrawOptions)
         {
             List<string> argsList = new List<string>();
 
@@ -62,6 +63,12 @@ namespace PD2Shared.Helpers
             if (launcherArgs.graphics)
             {
                 argsList.Add("-ddraw");
+
+                if (ddrawOptions.Windowed && !ddrawOptions.Fullscreen)
+                {
+                    // Explicitly toggle windowed mode to ensure the resulting window will have borders
+                    argsList.Add("-window");
+                }
             }
             else
             {
