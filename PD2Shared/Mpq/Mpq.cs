@@ -20,10 +20,15 @@ namespace PD2Shared.Mpq
         public static Version? StormLibVersion { get => StormLib.Version; }
         public static string? StormLibVersionString { get => StormLib.VersionString; }
 
+        private const string LanguageFilePath = @"data\local\use";
+
+        // Taken from https://github.com/jaenster/libd2/blob/main/packages/bnet/src/keystore.zig
+        private const string BaseCdKeyFilePath = @"data\global\sfx\cursor\wavindx.wav";
+        private const string ExpCdKeyFilePath = @"data\global\chars\am\cof\amblxbow.cof";
+        private const string OwnerNameFilePath = @"data\global\sfx\cursor\curindx.wav";
+
         public static LanguageVersion DetectBaseLanguageVersion(MpqHierarchy hierarchy)
         {
-            const string LanguageFilePath = @"data\local\use";
-
             IntPtr hMpq = IntPtr.Zero;
             IntPtr hFile = IntPtr.Zero;
 
@@ -130,6 +135,58 @@ namespace PD2Shared.Mpq
             return LanguageVersion.Unknown;
         }
 
+        private static bool CheckFileSize(MpqHierarchy hierarchy, string path, string description)
+        {
+            // Make sure not to disclose 'path' in any log messages
+
+            if (!MpqManifestStatic.Dictionary.TryGetValue(path, out MpqManifestEntry? manifestEntry))
+            {
+                L.CallerError($"{description} not found in {nameof(MpqManifestStatic)}.");
+                return false;
+            }
+
+            if (!manifestEntry.Size.HasValue)
+            {
+                L.CallerError($"{description} has no {nameof(manifestEntry.Size)} specified in {nameof(MpqManifestStatic)}.");
+                return false;
+            }
+
+            if (!hierarchy.Entries.TryGetValue(path, out MpqHierarchy.IEntry? hierarchyEntry))
+            {
+                L.CallerError($"{description} not found.");
+                return false;
+            }
+
+            if (hierarchyEntry.MpqLoadedFrom != manifestEntry.ExpectedMpq)
+            {
+                L.CallerWarning($"{description} found in {hierarchyEntry.MpqLoadedFrom.ToFileName()} and not {manifestEntry.ExpectedMpq.ToFileName()}.");
+            }
+
+            if (hierarchyEntry.Size != manifestEntry.Size.Value)
+            {
+                L.CallerError($"{description} has unexpected size.");
+                return false;
+            }
+
+            L.CallerInformation($"{description} has expected size.");
+            return true;
+        }
+
+        public static bool CheckBaseCdKeyFile(MpqHierarchy hierarchy)
+        {
+            return CheckFileSize(hierarchy, BaseCdKeyFilePath, "Diablo II CD-Key file");
+        }
+
+        public static bool CheckExpCdKeyFile(MpqHierarchy hierarchy)
+        {
+            return CheckFileSize(hierarchy, ExpCdKeyFilePath, "Expansion CD-Key file");
+        }
+
+        public static bool CheckOwnerNameFile(MpqHierarchy hierarchy)
+        {
+            return CheckFileSize(hierarchy, OwnerNameFilePath, "Owner name file");
+        }
+
         public static List<VerificationFailure> QuickVerifyMpqs(MpqHierarchy hierarchy)
         {
             L.CallerInformation($"Performing quick verification of MPQ hierarchy of {hierarchy.Entries.Count:N0} files against {MpqManifestStatic.Entries.Length:N0} MPQ manifest entries...");
@@ -143,6 +200,12 @@ namespace PD2Shared.Mpq
 
             foreach (var manifestEntry in MpqManifestStatic.Entries)
             {
+                if (manifestEntry.Xxh3Hash == null)
+                {
+                    // Ignore any files lacking hashes as they are special and tested independently (see: MpqManifestSpecialFilePaths)
+                    continue;
+                }
+
                 if (!hierarchy.Entries.TryGetValue(manifestEntry.Path, out MpqHierarchy.IEntry? hierarchyEntry))
                 {
                     if (errorsLogged < FailuresToLogMax)
@@ -440,14 +503,15 @@ namespace PD2Shared.Mpq
             return failureList;
         }
 
-        private static readonly ImmutableHashSet<string> MpqManifestHashIgnoreList = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-            // User name and CD-Key related files, potentially unique to every installation.
-            @"data\global\chars\am\cof\amblxbow.cof",
-            @"data\global\sfx\cursor\curindx.wav",
-            @"data\global\sfx\cursor\wavindx.wav",
+        // Special files for which hashes are not to be stored and which are being tested independently
+        private static readonly ImmutableHashSet<string> MpqManifestSpecialFilePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+            // These are potentially unique to every installation. Tested by Check*File() on expected size basis only.
+            BaseCdKeyFilePath,
+            ExpCdKeyFilePath,
+            OwnerNameFilePath,
 
-            // Language file that is already being tested independently by Detect*LanguageVersion()
-            @"data\local\use"
+            // Tested by Detect*LanguageVersion()
+            LanguageFilePath
         }.ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
 
         private static readonly Regex NonEnglishMpqFilePathRegex = new(
@@ -572,7 +636,7 @@ namespace PD2Shared.Mpq
                                     workItem = workItems[localHierarchyEntryIdx];
                                 }
 
-                                if (MpqManifestHashIgnoreList.Contains(workItem.path))
+                                if (MpqManifestSpecialFilePaths.Contains(workItem.path))
                                 {
                                     workerManifestEntries.Add(new MpqManifestEntry(workItem.path, workItem.mpq, workItem.size));
                                     continue;
