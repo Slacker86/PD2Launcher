@@ -10,6 +10,7 @@ namespace PD2Shared.Mpq.Internal
     internal static class MpqManifestStatic
     {
         public static ImmutableArray<MpqManifestEntry> Entries { get; }
+        public static ImmutableSortedDictionary<string, MpqManifestEntry> Dictionary { get; }
 
         static MpqManifestStatic()
         {
@@ -32,6 +33,9 @@ namespace PD2Shared.Mpq.Internal
                     .Select(kvp => new MpqManifestEntry(kvp.Key, kvp.Value))
                     .OrderBy(e => e.Path, StringComparer.OrdinalIgnoreCase)
                     .ToImmutableArray();
+
+                Dictionary = Entries
+                    .ToImmutableSortedDictionary(e => e.Path, e => e, StringComparer.OrdinalIgnoreCase);
             }
 
             L.CallerInformation($"Loaded built-in MPQ manifest with {Entries.Length:N0} entries in {stopwatch.Elapsed}.");
