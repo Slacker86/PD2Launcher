@@ -411,12 +411,7 @@ namespace PD2Launcherv2
             {
                 L.CallerError(ex, $"Failed to create MPQ hierarchy from '{Env.GetBaseGameDirPath()}'.");
 
-                if (!FailurePrompt(ex, $"Failed to create MPQ hierarchy from '{Env.GetBaseGameDirPath()}'."))
-                {
-                    return false;
-                }
-
-                return true;
+                return FailurePrompt(ex, $"Failed to create MPQ hierarchy from '{Env.GetBaseGameDirPath()}'.");
             }
         }
 
@@ -468,6 +463,38 @@ namespace PD2Launcherv2
                 {
                     return false;
                 }
+            }
+
+            return true;
+        }
+
+        private static bool VerifyBNetFiles(MpqHierarchy? hierarchy)
+        {
+            if (hierarchy == null)
+            {
+                L.CallerWarning("Bailing due to MPQ hierarchy failure.");
+                return true;
+            }
+
+            bool baseCdKeyFilePresent = Mpq.CheckBaseCdKeyFile(hierarchy);
+            bool expCdKeyFilePresent = Mpq.CheckExpCdKeyFile(hierarchy);
+            bool ownerNameFilePresent = Mpq.CheckOwnerNameFile(hierarchy);
+
+            static string getStatusStr(bool isPresent)
+            {
+                return isPresent ? string.Empty : " -- MISSING/INVALID";
+            }
+
+            if (!baseCdKeyFilePresent || !expCdKeyFilePresent || !ownerNameFilePresent)
+            {
+                return FailurePrompt(
+                    "In order to play PD2 online, the following information must be present in base MPQs:\n" +
+                    "\n" +
+                    $"* Diablo II CD-Key{getStatusStr(baseCdKeyFilePresent)}\n" +
+                    $"* Expansion CD-Key{getStatusStr(expCdKeyFilePresent)}\n" +
+                    $"* Owner name{getStatusStr(ownerNameFilePresent)}\n" +
+                    "\n" +
+                    "This will make it impossible to connect to PD2 online service.");
             }
 
             return true;
@@ -594,6 +621,7 @@ namespace PD2Launcherv2
                 () => shouldSkipMpqChecks() || CheckIfNonStandardMpqsExist(),
                 () => shouldSkipMpqChecks() || CreateMpqHierarchy(ref hierarchy),
                 () => shouldSkipMpqChecks() || VerifyMpqLanguageVersion(hierarchy),
+                () => shouldSkipMpqChecks() || VerifyBNetFiles(hierarchy),
                 () => shouldSkipMpqChecks() || VerifyMpqsQuick(hierarchy),
                 TestGlContext
             };
