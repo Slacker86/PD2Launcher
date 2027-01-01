@@ -10,6 +10,8 @@ namespace PD2Shared.Logging
     {
         private static class DllImports
         {
+            public static readonly IntPtr INVALID_HANDLE_VALUE = new(-1);
+
             [DllImport("kernel32.dll", SetLastError = true)]
             [return: MarshalAs(UnmanagedType.Bool)]
             public static extern bool AllocConsole();
@@ -28,6 +30,62 @@ namespace PD2Shared.Logging
 
             [DllImport("kernel32.dll")]
             public static extern IntPtr GetConsoleWindow();
+
+            public enum StdHandle : uint
+            {
+#pragma warning disable format
+                STD_INPUT_HANDLE  = unchecked((uint)-10),
+                STD_OUTPUT_HANDLE = unchecked((uint)-11),
+                STD_ERROR_HANDLE  = unchecked((uint)-12),
+#pragma warning restore format
+            }
+
+            [DllImport("kernel32.dll", SetLastError = true)]
+            private static extern IntPtr GetStdHandle(uint nStdHandle);
+
+            public static IntPtr GetStdHandle(StdHandle stdHandle)
+            {
+                return GetStdHandle((uint)stdHandle);
+            }
+
+            [StructLayout(LayoutKind.Sequential)]
+            public struct COORD
+            {
+                public short X;
+                public short Y;
+            }
+
+            [StructLayout(LayoutKind.Sequential)]
+            public struct SMALL_RECT
+            {
+                public short Left;
+                public short Top;
+                public short Right;
+                public short Bottom;
+            }
+
+            [StructLayout(LayoutKind.Sequential)]
+            public class CONSOLE_SCREEN_BUFFER_INFO
+            {
+                public COORD dwSize;
+                public COORD dwCursorPosition;
+                public ushort wAttributes;
+                public SMALL_RECT srWindow;
+                public COORD dwMaximumWindowSize;
+            }
+
+            [DllImport("kernel32.dll", SetLastError = true)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            public static extern bool GetConsoleScreenBufferInfo(
+                [In] IntPtr hConsoleOutput,
+                [Out] CONSOLE_SCREEN_BUFFER_INFO lpConsoleScreenBufferInfo
+            );
+
+            [DllImport("kernel32.dll", SetLastError = true)]
+            public static extern bool SetConsoleScreenBufferSize(
+                [In] IntPtr hConsoleOutput,
+                [In] COORD  dwSize
+            );
 
             public enum ShowWindowCommand : int
             {
@@ -106,6 +164,9 @@ namespace PD2Shared.Logging
                 throw new InvalidOperationException("The log has been already set up.");
             }
 
+            short? consoleBufferLinesOld = null;
+            short? consoleBufferLinesNew = null;
+
             if (createConsole)
             {
                 if (!DllImports.AllocConsole())
@@ -124,6 +185,42 @@ namespace PD2Shared.Logging
                 if (!DllImports.SetConsoleTitle(ConsoleTitle))
                 {
                     throw Win32.GetLastException(nameof(DllImports.SetConsoleTitle), ConsoleTitle);
+                }
+
+                {
+                    IntPtr hConsoleOutput = DllImports.GetStdHandle(DllImports.StdHandle.STD_OUTPUT_HANDLE);
+
+                    if (hConsoleOutput == DllImports.INVALID_HANDLE_VALUE)
+                    {
+                        throw Win32.GetLastException(nameof(DllImports.GetStdHandle), DllImports.StdHandle.STD_OUTPUT_HANDLE);
+                    }
+
+                    DllImports.CONSOLE_SCREEN_BUFFER_INFO consoleScreenBufferInfo = new();
+
+                    if (!DllImports.GetConsoleScreenBufferInfo(hConsoleOutput, consoleScreenBufferInfo))
+                    {
+                        throw Win32.GetLastException(nameof(DllImports.GetConsoleScreenBufferInfo), hConsoleOutput);
+                    }
+
+                    const short MinBufferLines = 2000;
+
+                    consoleBufferLinesOld = consoleScreenBufferInfo.dwSize.Y;
+
+                    if (consoleBufferLinesOld.Value < MinBufferLines)
+                    {
+                        DllImports.COORD newSize = new()
+                        {
+                            X = consoleScreenBufferInfo.dwSize.X,
+                            Y = MinBufferLines
+                        };
+
+                        consoleBufferLinesNew = newSize.Y;
+
+                        if (!DllImports.SetConsoleScreenBufferSize(hConsoleOutput, newSize))
+                        {
+                            throw Win32.GetLastException(nameof(DllImports.SetConsoleScreenBufferSize), newSize.X, newSize.Y);
+                        }
+                    }
                 }
 
                 IntPtr consoleHwnd = DllImports.GetConsoleWindow();
@@ -181,6 +278,18 @@ namespace PD2Shared.Logging
             L.CallerInformation($"Process path: '{Env.ProcessPath}'");
             L.CallerInformation($"Current working directory: '{Env.GetCwd()}'");
             L.CallerInformation($"Log file path: '{_logPath}'");
+
+            if (createConsole)
+            {
+                if (consoleBufferLinesOld.HasValue && !consoleBufferLinesNew.HasValue)
+                {
+                    L.CallerDebug($"Using existing console buffer of {consoleBufferLinesOld.Value} lines.");
+                }
+                else if (consoleBufferLinesOld.HasValue && consoleBufferLinesNew.HasValue)
+                {
+                    L.CallerDebug($"Resized console buffer to {consoleBufferLinesOld.Value}->{consoleBufferLinesNew.Value} lines.");
+                }
+            }
 
             if (logRotateEx != null)
             {
