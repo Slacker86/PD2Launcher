@@ -9,12 +9,14 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Net.Http;
+using System.Text;
 using System.Windows;
 using PD2Launcherv2.Utils;
 using PD2Shared.GameFileUpdate;
 using PD2Shared.Logging;
 using static PD2Shared.Logging.LoggingStatic;
 using PD2Shared.Utils;
+using PD2Shared.Utils.PInvoke;
 
 [assembly: System.Runtime.CompilerServices.RuntimeCompatibilityAttribute(WrapNonExceptionThrows = true)]
 
@@ -27,6 +29,7 @@ namespace PD2Launcherv2
     public partial class App : Application
     {
         private readonly Stopwatch _bootStopwatch = Stopwatch.StartNew();
+        private bool _logToConsole = false;
 
         /// <summary>
         /// Holds the service provider for dependency injection.
@@ -161,10 +164,98 @@ namespace PD2Launcherv2
             }
 
             // This is a bit meh, but let's keep the convention and make this case-insensitive
-            var createConsole = e.Args.Any(arg => arg.Equals("--console", StringComparison.OrdinalIgnoreCase));
+            _logToConsole = e.Args.Any(arg => arg.Equals("--console", StringComparison.OrdinalIgnoreCase));
+
+#if DEBUG
+            _logToConsole = true;
+#endif
+
+            short? consoleBufferLinesOld = null;
+            short? consoleBufferLinesNew = null;
+
+            if (_logToConsole)
+            {
+                if (!Kernel32.AllocConsole())
+                {
+                    throw Win32.GetLastException(nameof(Kernel32.AllocConsole));
+                }
+
+                // Force using UTF-8 as the output code page
+                if (!Kernel32.SetConsoleOutputCP(Encoding.UTF8.CodePage))
+                {
+                    throw Win32.GetLastException(nameof(Kernel32.SetConsoleOutputCP), Encoding.UTF8.CodePage);
+                }
+
+                const string ConsoleTitle = "Log";
+
+                if (!Kernel32.SetConsoleTitle(ConsoleTitle))
+                {
+                    throw Win32.GetLastException(nameof(Kernel32.SetConsoleTitle), ConsoleTitle);
+                }
+
+                {
+                    IntPtr hConsoleOutput = Kernel32.GetStdHandle(Kernel32.StdHandle.STD_OUTPUT_HANDLE);
+
+                    if (hConsoleOutput == Kernel32.INVALID_HANDLE_VALUE)
+                    {
+                        throw Win32.GetLastException(nameof(Kernel32.GetStdHandle), Kernel32.StdHandle.STD_OUTPUT_HANDLE);
+                    }
+
+                    Kernel32.CONSOLE_SCREEN_BUFFER_INFO consoleScreenBufferInfo = new();
+
+                    if (!Kernel32.GetConsoleScreenBufferInfo(hConsoleOutput, consoleScreenBufferInfo))
+                    {
+                        throw Win32.GetLastException(nameof(Kernel32.GetConsoleScreenBufferInfo), hConsoleOutput);
+                    }
+
+                    const short MinBufferLines = 2000;
+
+                    consoleBufferLinesOld = consoleScreenBufferInfo.dwSize.Y;
+
+                    if (consoleBufferLinesOld.Value < MinBufferLines)
+                    {
+                        Kernel32.COORD newSize = new()
+                        {
+                            X = consoleScreenBufferInfo.dwSize.X,
+                            Y = MinBufferLines
+                        };
+
+                        consoleBufferLinesNew = newSize.Y;
+
+                        if (!Kernel32.SetConsoleScreenBufferSize(hConsoleOutput, newSize))
+                        {
+                            throw Win32.GetLastException(nameof(Kernel32.SetConsoleScreenBufferSize), newSize.X, newSize.Y);
+                        }
+                    }
+                }
+
+                IntPtr consoleHwnd = Kernel32.GetConsoleWindow();
+
+                if (consoleHwnd == IntPtr.Zero)
+                {
+                    throw Win32.GetLastException(nameof(Kernel32.GetConsoleWindow));
+                }
+
+                if (!User32.ShowWindowAsync(consoleHwnd, User32.ShowWindowCommand.SW_SHOWMAXIMIZED))
+                {
+                    throw Win32.GetLastException(nameof(User32.ShowWindowAsync), User32.ShowWindowCommand.SW_SHOWMAXIMIZED);
+                }
+            }
 
             // This is not expected to throw
-            Logging.SetUp(createConsole);
+            Logging.SetUp(_logToConsole);
+
+            if (_logToConsole)
+            {
+                if (consoleBufferLinesOld.HasValue && !consoleBufferLinesNew.HasValue)
+                {
+                    L.CallerDebug($"Using existing console buffer of {consoleBufferLinesOld.Value} lines.");
+                }
+                else if (consoleBufferLinesOld.HasValue && consoleBufferLinesNew.HasValue)
+                {
+                    L.CallerDebug($"Resized console buffer to {consoleBufferLinesOld.Value}->{consoleBufferLinesNew.Value} lines.");
+                }
+            }
 
             // Since the working directory could have been unexpectedly changed by this point, log any such occurrences.
             if (Env.GetCwd() != expectedPwd)
@@ -253,6 +344,11 @@ namespace PD2Launcherv2
         protected override void OnExit(ExitEventArgs e)
         {
             Logging.ShutDown(e.ApplicationExitCode);
+
+            if (_logToConsole)
+            {
+                Kernel32.FreeConsole();
+            }
 
             base.OnExit(e);
         }
